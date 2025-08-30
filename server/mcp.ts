@@ -367,7 +367,7 @@ class McpServer {
               { role: "user", content: userPrompt }
             ],
             temperature: 0.1,
-            max_tokens: 4000,
+            max_completion_tokens: 4000,
             response_format: inputs.format === 'json' ? { type: 'json_object' } : undefined
           });
           
