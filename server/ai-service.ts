@@ -66,7 +66,6 @@ class AiService {
         messages,
         tools,
         tool_choice: "auto",
-        temperature: 0.1,
         max_completion_tokens: 4000
       });
 
