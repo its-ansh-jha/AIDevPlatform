@@ -28,6 +28,7 @@ class McpServer {
   private registry: McpRegistry = { tools: {} };
   private openai: OpenAI;
   private webSearchEndpoint: string = 'https://api.tavily.com/search';
+  public broadcast?: (message: any) => void;
 
   constructor() {
     this.openai = new OpenAI({
@@ -36,9 +37,13 @@ class McpServer {
     this.initializeDefaultTools();
   }
 
+  setBroadcast(broadcastFn: (message: any) => void) {
+    this.broadcast = broadcastFn;
+  }
+
   initialize(server: Server): void {
-    this.wss = new WebSocketServer({ 
-      server, 
+    this.wss = new WebSocketServer({
+      server,
       path: '/mcp',
       verifyClient: (info) => {
         // Basic verification - in production, add proper auth
@@ -85,14 +90,14 @@ class McpServer {
   }
 
   private async executeTool(
-    clientId: string, 
-    toolName: string, 
-    inputs: any, 
-    context: McpContext, 
+    clientId: string,
+    toolName: string,
+    inputs: any,
+    context: McpContext,
     requestId?: string
   ): Promise<void> {
     const tool = this.registry.tools[toolName];
-    
+
     if (!tool) {
       this.sendError(clientId, `Tool ${toolName} not found`, requestId);
       return;
@@ -197,7 +202,7 @@ class McpServer {
       },
       handler: async (inputs, context) => {
         const { action, path, content, language } = inputs;
-        
+
         switch (action) {
           case 'create':
             const file = await storage.createProjectFile({
@@ -206,24 +211,39 @@ class McpServer {
               content: content || '',
               language: language || 'html'
             });
+            // Broadcast the file creation event
+            this.broadcast({
+              type: 'file_created',
+              data: file
+            });
             return { success: true, file };
-            
+
           case 'update':
             const existingFile = await storage.getProjectFile(context.projectId, path);
             if (!existingFile) throw new Error('File not found');
-            
+
             const updatedFile = await storage.updateProjectFile(existingFile.id, {
               content: content || existingFile.content
             });
+            // Broadcast the file update event
+            this.broadcast({
+              type: 'file_updated',
+              data: updatedFile
+            });
             return { success: true, file: updatedFile };
-            
+
           case 'delete':
             const fileToDelete = await storage.getProjectFile(context.projectId, path);
             if (!fileToDelete) throw new Error('File not found');
-            
+
             await storage.deleteProjectFile(fileToDelete.id);
+            // Broadcast the file deletion event
+            this.broadcast({
+              type: 'file_deleted',
+              data: { id: fileToDelete.id, path: fileToDelete.path }
+            });
             return { success: true };
-            
+
           default:
             throw new Error('Invalid action');
         }
@@ -251,11 +271,11 @@ class McpServer {
           // Primary: Try Brave Search API (free tier)
           const braveResults = await this.searchWithBrave(inputs);
           if (braveResults) return braveResults;
-          
+
           // Fallback: Use SerpAPI
           const serpResults = await this.searchWithSerp(inputs);
           if (serpResults) return serpResults;
-          
+
           // Final fallback: Manual search simulation
           return {
             results: [{
@@ -309,11 +329,11 @@ class McpServer {
               ...inputs.context
             }
           });
-          
+
           const startTime = Date.now();
           const result = vm.run(inputs.code);
           const executionTime = Date.now() - startTime;
-          
+
           return {
             success: true,
             result: result,
@@ -342,8 +362,8 @@ class McpServer {
         properties: {
           prompt: { type: 'string', description: 'Prompt for the AI assistant' },
           context: { type: 'string', description: 'Additional context (code, files, etc.)' },
-          task_type: { 
-            type: 'string', 
+          task_type: {
+            type: 'string',
             enum: ['code_generation', 'debugging', 'explanation', 'optimization', 'review'],
             default: 'code_generation'
           },
@@ -359,7 +379,7 @@ class McpServer {
         try {
           const systemPrompt = this.getSystemPrompt(inputs.task_type, context);
           const userPrompt = `${inputs.prompt}${inputs.context ? `\n\nContext: ${inputs.context}` : ''}`;
-          
+
           const completion = await this.openai.chat.completions.create({
             model: "gpt-5", // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
             messages: [
@@ -369,9 +389,9 @@ class McpServer {
             max_completion_tokens: 4000,
             response_format: inputs.format === 'json' ? { type: 'json_object' } : undefined
           });
-          
+
           const response = completion.choices[0].message.content;
-          
+
           return {
             success: true,
             response: response,
@@ -397,13 +417,13 @@ class McpServer {
       schema: {
         type: 'object',
         properties: {
-          operation: { 
-            type: 'string', 
-            enum: ['batch_create', 'search_replace', 'analyze_structure', 'optimize_code', 'format_code'] 
+          operation: {
+            type: 'string',
+            enum: ['batch_create', 'search_replace', 'analyze_structure', 'optimize_code', 'format_code']
           },
-          files: { 
-            type: 'array', 
-            items: { 
+          files: {
+            type: 'array',
+            items: {
               type: 'object',
               properties: {
                 path: { type: 'string' },
@@ -431,8 +451,15 @@ class McpServer {
               });
               createdFiles.push(newFile);
             }
+            // Broadcast file creation events
+            for (const file of createdFiles) {
+              this.broadcast({
+                type: 'file_created',
+                data: file
+              });
+            }
             return { success: true, files: createdFiles };
-            
+
           case 'analyze_structure':
             const allFiles = await storage.getProjectFiles(context.projectId);
             const analysis = {
@@ -442,12 +469,12 @@ class McpServer {
                 return acc;
               }, {} as Record<string, number>),
               total_lines: allFiles.reduce((acc, file) => acc + file.content.split('\n').length, 0),
-              largest_file: allFiles.reduce((max, file) => 
+              largest_file: allFiles.reduce((max, file) =>
                 file.content.length > max.content.length ? file : max, allFiles[0] || { content: '', path: 'none' }
               )
             };
             return { success: true, analysis };
-            
+
           default:
             throw new Error(`Operation ${inputs.operation} not implemented`);
         }
@@ -468,11 +495,11 @@ class McpServer {
       },
       handler: async (inputs, context) => {
         const files = await storage.getProjectFiles(context.projectId);
-        const results = files.filter(file => 
+        const results = files.filter(file =>
           file.content.toLowerCase().includes(inputs.query.toLowerCase()) ||
           file.path.toLowerCase().includes(inputs.query.toLowerCase())
         );
-        
+
         return {
           results: results.map(file => ({
             path: file.path,
@@ -498,7 +525,7 @@ class McpServer {
   // Helper method for GPT-5 system prompts
   private getSystemPrompt(taskType: string, context: McpContext): string {
     const basePrompt = "You are an expert AI assistant for web development. You work with HTML, CSS, and JavaScript projects.";
-    
+
     switch (taskType) {
       case 'code_generation':
         return `${basePrompt} Generate clean, modern, and efficient code. Follow best practices and include comments where helpful.`;
@@ -535,9 +562,9 @@ class McpServer {
         },
         // Note: Brave API requires authentication. Using fallback for demo.
       });
-      
+
       if (!response.ok) throw new Error('Brave API not available');
-      
+
       const data = await response.json();
       return this.formatSearchResults(data, 'brave');
     } catch (error) {
@@ -548,9 +575,9 @@ class McpServer {
   private async searchWithSerp(inputs: any): Promise<any> {
     try {
       const response = await fetch(`https://serpapi.com/search?engine=google&q=${encodeURIComponent(inputs.query)}&api_key=${process.env.SERP_API_KEY}`);
-      
+
       if (!response.ok) throw new Error('SerpAPI not available');
-      
+
       const data = await response.json();
       return this.formatSearchResults(data, 'serp');
     } catch (error) {
