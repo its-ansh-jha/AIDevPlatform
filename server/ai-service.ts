@@ -212,7 +212,17 @@ ${context?.systemInstructions || ''}`;
                 type: "string", 
                 enum: ["batch_create", "search_replace", "analyze_structure", "optimize_code"] 
               },
-              files: { type: "array" },
+              files: { 
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    path: { type: "string" },
+                    content: { type: "string" },
+                    language: { type: "string" }
+                  }
+                }
+              },
               pattern: { type: "string" },
               replacement: { type: "string" }
             },
