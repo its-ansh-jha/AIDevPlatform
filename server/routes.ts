@@ -79,77 +79,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isRunning: false
       });
 
-      // Create initial files
-      const initialFiles = [
-        {
-          projectId: project.id,
-          path: 'index.html',
-          content: `<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${project.name}</title>
-    <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-    <div class="container">
-        <h1>Welcome to ${project.name}</h1>
-        <p>Start building your amazing project!</p>
-    </div>
-    <script src="script.js"></script>
-</body>
-</html>`,
-          language: 'html' as const
-        },
-        {
-          projectId: project.id,
-          path: 'styles.css',
-          content: `body {
-    font-family: system-ui, -apple-system, sans-serif;
-    margin: 0;
-    padding: 20px;
-    background-color: #f5f5f5;
-}
-
-.container {
-    max-width: 800px;
-    margin: 0 auto;
-    background: white;
-    padding: 40px;
-    border-radius: 8px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-}
-
-h1 {
-    color: #333;
-    margin-bottom: 20px;
-}
-
-p {
-    color: #666;
-    line-height: 1.6;
-}`,
-          language: 'css' as const
-        },
-        {
-          projectId: project.id,
-          path: 'script.js',
-          content: `// Welcome to your new project!
-console.log('Project loaded successfully');
-
-document.addEventListener('DOMContentLoaded', function() {
-    console.log('DOM is ready');
-    
-    // Your JavaScript code goes here
-});`,
-          language: 'javascript' as const
-        }
-      ];
-
-      for (const file of initialFiles) {
-        await storage.createProjectFile(file);
-      }
+      // No initial files created - project starts empty
 
       broadcast({ type: 'project_created', project });
       res.json(project);
