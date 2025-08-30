@@ -1,0 +1,54 @@
+{
+  "name": "DevAI Platform",
+  "short_name": "DevAI",
+  "description": "AI-powered development platform for creating web applications",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#248250252",
+  "theme_color": "#2563eb",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "lang": "en-US",
+  "categories": ["developer", "productivity"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192' fill='%232563eb'%3E%3Crect width='192' height='192' rx='48' fill='%23f8fafc'/%3E%3Cpath d='M96 32c-8.8 0-16 7.2-16 16v16H64c-8.8 0-16 7.2-16 16v64c0 8.8 7.2 16 16 16h64c8.8 0 16-7.2 16-16V80c0-8.8-7.2-16-16-16h-16V48c0-8.8-7.2-16-16-16zm-16 48h32v48H80V80z' fill='%232563eb'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' fill='%232563eb'%3E%3Crect width='512' height='512' rx='128' fill='%23f8fafc'/%3E%3Cpath d='M256 85.33c-23.47 0-42.67 19.2-42.67 42.67v42.67H170.67c-23.47 0-42.67 19.2-42.67 42.67v170.66c0 23.47 19.2 42.67 42.67 42.67h170.66c23.47 0 42.67-19.2 42.67-42.67V213.33c0-23.47-19.2-42.67-42.67-42.67H298.67V128c0-23.47-19.2-42.67-42.67-42.67zm-42.67 128h85.34v128H213.33V213.33z' fill='%232563eb'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Create New Project",
+      "short_name": "New Project",
+      "description": "Start creating a new web project",
+      "url": "/?action=new",
+      "icons": [
+        {
+          "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='2'%3E%3Cline x1='12' y1='5' x2='12' y2='19'/%3E%3Cline x1='5' y1='12' x2='19' y2='12'/%3E%3C/svg%3E",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "My Projects",
+      "short_name": "Projects",
+      "description": "View and manage your projects",
+      "url": "/projects",
+      "icons": [
+        {
+          "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='2'%3E%3Cpath d='M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z'/%3E%3Cpath d='M8 21v-4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4'/%3E%3C/svg%3E",
+          "sizes": "96x96"
+        }
+      ]
+    }
+  ],
+  "prefer_related_applications": false
+}
