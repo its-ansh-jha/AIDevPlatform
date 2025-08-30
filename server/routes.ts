@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { mcpServer } from "./mcp";
+import { aiService } from "./ai-service";
 import { WebSocketServer, WebSocket } from "ws";
 import { z } from "zod";
 
@@ -327,13 +328,59 @@ document.addEventListener('DOMContentLoaded', function() {
       });
 
       const data = createMessageSchema.parse(req.body);
-      const message = await storage.createChatMessage({
+      
+      // Store user message
+      const userMessage = await storage.createChatMessage({
         ...data,
         projectId: req.params.id
       });
 
-      broadcast({ type: 'chat_message', message });
-      res.json(message);
+      broadcast({ type: 'chat_message', message: userMessage });
+
+      // If it's a user message, generate AI response
+      if (data.role === 'user') {
+        try {
+          // Process with AI service
+          const aiResponse = await aiService.processChat({
+            projectId: req.params.id,
+            message: data.content,
+            context: data.metadata
+          });
+
+          // Store AI response
+          const aiMessage = await storage.createChatMessage({
+            role: 'assistant',
+            content: aiResponse.message,
+            projectId: req.params.id,
+            metadata: {
+              model: aiResponse.model,
+              tokens_used: aiResponse.tokens_used,
+              cost_estimate: aiResponse.cost_estimate,
+              tool_calls: aiResponse.toolCalls,
+              type: 'ai_response'
+            }
+          });
+
+          broadcast({ 
+            type: 'chat_message', 
+            message: aiMessage,
+            ai_response: aiResponse 
+          });
+
+        } catch (aiError) {
+          // Store error response
+          const errorMessage = await storage.createChatMessage({
+            role: 'assistant',
+            content: `I apologize, but I encountered an error: ${aiError.message}. Please try again.`,
+            projectId: req.params.id,
+            metadata: { type: 'error', error: aiError.message }
+          });
+
+          broadcast({ type: 'chat_message', message: errorMessage });
+        }
+      }
+
+      res.json(userMessage);
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: 'Invalid message data', errors: error.errors });
