@@ -38,7 +38,12 @@ function App() {
       setTheme(savedTheme);
       if (savedTheme === 'dark') {
         document.documentElement.setAttribute('data-theme', 'dark');
+      } else {
+        document.documentElement.removeAttribute('data-theme');
       }
+    } else {
+      // Ensure light theme is properly applied by default
+      document.documentElement.removeAttribute('data-theme');
     }
   }, []);
 
